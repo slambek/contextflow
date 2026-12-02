@@ -1,4 +1,9 @@
 modules:
+  rovo:mcp:
+    - key: contextflow-mcp
+      name: ContextFlow MCP
+      tools:
+        - search-context
   rovo:agent:
     - key: contextflow-hello-world-agent
       name: ContextFlow
