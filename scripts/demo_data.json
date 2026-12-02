@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "datasetName": "ContextFlow Engineering Demo",
+  "scenarios": [
+    {
+      "id": "payments",
+      "projectKey": "CFPAY",
+      "projectName": "ContextFlow Payments",
+      "spaceKey": "CFENG",
+      "issues": [
+        {
+          "id": "PAY-H01",
+          "summary": "Payment gateway timeout during checkout",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Customers experienced checkout failures during peak traffic.",
+          "rootCause": "Gateway response time exceeded the configured 3-second timeout.",
+          "resolution": "Increased timeout to 10 seconds and introduced idempotent retries.",
+          "verification": "Checkout succeeded under simulated gateway latency without duplicate charges."
+        },
+        {
+          "id": "PAY-H02",
+          "summary": "Duplicate payment after checkout retry",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Customers were charged twice after retrying failed payments.",
+          "rootCause": "Retry requests did not include stable idempotency keys.",
+          "resolution": "Introduced transaction-level idempotency keys and duplicate transaction protection.",
+          "verification": "Repeated payment requests produced only one successful charge."
+        },
+        {
+          "id": "PAY-H03",
+          "summary": "Redis connection exhaustion in payment service",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Payment requests intermittently failed with HTTP 503.",
+          "rootCause": "Redis connection pool exhaustion during high traffic.",
+          "resolution": "Configured connection pooling, connection timeouts and monitoring alerts.",
+          "verification": "Load testing confirmed stable payment processing."
+        },
+        {
+          "id": "PAY-B01",
+          "summary": "Payment is broken",
+          "state": "open",
+          "priority": "Medium",
+          "description": "Customers are complaining that payments do not work. Sometimes checkout keeps loading and then shows an error. Please investigate."
+        },
+        {
+          "id": "PAY-B02",
+          "summary": "Customer charged twice",
+          "state": "open",
+          "priority": "Medium",
+          "description": "A customer reported seeing two charges after retrying a failed checkout. We do not have transaction IDs yet."
+        }
+      ],
+      "documents": [
+        {
+          "id": "PAY-D01",
+          "title": "Payment Gateway Troubleshooting Runbook",
+          "sections": {
+            "Symptoms": [
+              "Checkout hangs or fails.",
+              "Payment gateway request timeouts.",
+              "Intermittent HTTP 502 or 504 responses."
+            ],
+            "Investigation": [
+              "Check payment service application logs.",
+              "Inspect gateway latency and transaction IDs.",
+              "Review current timeout and retry configuration."
+            ],
+            "Recovery": [
+              "Verify external gateway availability.",
+              "Ensure retries use stable idempotency keys.",
+              "Validate capacity before changing connection pools."
+            ],
+            "Validation": [
+              "Confirm successful checkout.",
+              "Verify that retries do not produce duplicate charges.",
+              "Monitor payment error rates."
+            ]
+          },
+          "relatedIssueIds": ["PAY-H01", "PAY-H02", "PAY-H03"]
+        },
+        {
+          "id": "PAY-D02",
+          "title": "Payment Retry and Idempotency Guidelines",
+          "sections": {
+            "Requirements": [
+              "Use one stable idempotency key per transaction.",
+              "Retry transient failures with bounded backoff.",
+              "Do not retry permanent payment declines automatically."
+            ],
+            "Investigation": [
+              "Correlate payment requests using transaction IDs.",
+              "Inspect retry attempts and duplicate protection records."
+            ],
+            "Validation": [
+              "Simulate network interruptions.",
+              "Verify that repeated requests produce one successful charge."
+            ]
+          },
+          "relatedIssueIds": ["PAY-H01", "PAY-H02"]
+        }
+      ]
+    },
+    {
+      "id": "authentication",
+      "projectKey": "CFAUTH",
+      "projectName": "ContextFlow Authentication",
+      "spaceKey": "CFENG",
+      "issues": [
+        {
+          "id": "AUTH-H01",
+          "summary": "Unexpected logout after JWT expiration",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Users were redirected to login when access tokens expired.",
+          "rootCause": "The client failed to refresh expired access tokens.",
+          "resolution": "Implemented access token refresh with controlled retry handling.",
+          "verification": "Session continuity was confirmed during simulated token expiration."
+        },
+        {
+          "id": "AUTH-H02",
+          "summary": "Concurrent OAuth refresh requests invalidate sessions",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Users were logged out when several browser requests refreshed tokens simultaneously.",
+          "rootCause": "Concurrent refresh requests reused a rotated refresh token.",
+          "resolution": "Implemented single-flight token refresh and coordinated session updates.",
+          "verification": "Concurrent API requests completed without unexpected logout."
+        },
+        {
+          "id": "AUTH-H03",
+          "summary": "API rate limiting rejects legitimate users",
+          "state": "done",
+          "priority": "Medium",
+          "symptoms": "Authenticated users received unexpected HTTP 429 responses.",
+          "rootCause": "Rate limiting grouped unrelated users behind a shared proxy address.",
+          "resolution": "Applied authenticated user-based rate limiting with appropriate fallback controls.",
+          "verification": "Load testing confirmed independent user limits and expected rejection behavior."
+        },
+        {
+          "id": "AUTH-B01",
+          "summary": "Users keep getting logged out",
+          "state": "open",
+          "priority": "Medium",
+          "description": "Several users report that they are unexpectedly redirected to the login page while using the application."
+        },
+        {
+          "id": "AUTH-B02",
+          "summary": "API requests randomly fail",
+          "state": "open",
+          "priority": "Medium",
+          "description": "Some authenticated API requests fail during busy periods. Users say refreshing the page sometimes helps."
+        }
+      ],
+      "documents": [
+        {
+          "id": "AUTH-D01",
+          "title": "Authentication and Session Troubleshooting Runbook",
+          "sections": {
+            "Symptoms": [
+              "Unexpected user logout.",
+              "Expired access tokens.",
+              "OAuth refresh failures and HTTP 401 responses."
+            ],
+            "Investigation": [
+              "Inspect token expiration timestamps without logging raw tokens.",
+              "Correlate authentication errors with session events.",
+              "Check for concurrent token refresh requests."
+            ],
+            "Recovery": [
+              "Verify token refresh configuration.",
+              "Coordinate concurrent refresh requests.",
+              "Require reauthentication when refresh credentials are invalid."
+            ],
+            "Validation": [
+              "Test access token expiration.",
+              "Test concurrent authenticated requests.",
+              "Verify session continuity and secure logout."
+            ]
+          },
+          "relatedIssueIds": ["AUTH-H01", "AUTH-H02"]
+        },
+        {
+          "id": "AUTH-D02",
+          "title": "API Rate Limiting Investigation Guide",
+          "sections": {
+            "Symptoms": [
+              "Unexpected HTTP 429 responses.",
+              "Legitimate traffic rejected during peak usage."
+            ],
+            "Investigation": [
+              "Inspect rate limit counters and grouping keys.",
+              "Check proxy configuration.",
+              "Compare authenticated user traffic with configured limits."
+            ],
+            "Validation": [
+              "Verify independent user quotas.",
+              "Confirm abusive traffic remains limited."
+            ]
+          },
+          "relatedIssueIds": ["AUTH-H03"]
+        }
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "projectKey": "CFINFRA",
+      "projectName": "ContextFlow Infrastructure",
+      "spaceKey": "CFENG",
+      "issues": [
+        {
+          "id": "INFRA-H01",
+          "summary": "Kubernetes application containers repeatedly OOMKilled",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Application containers restarted repeatedly under increased workload.",
+          "rootCause": "Container memory usage exceeded configured memory limits.",
+          "resolution": "Profiled application memory usage and adjusted resource requests and limits.",
+          "verification": "Load testing confirmed stable memory consumption and no OOMKilled restarts."
+        },
+        {
+          "id": "INFRA-H02",
+          "summary": "Readiness probe failures during deployment",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "New application pods failed readiness checks and were removed from service endpoints.",
+          "rootCause": "The readiness probe used an incorrect health endpoint.",
+          "resolution": "Corrected the health endpoint and validated startup behavior.",
+          "verification": "A rolling deployment completed with healthy service endpoints."
+        },
+        {
+          "id": "INFRA-H03",
+          "summary": "Intermittent Kubernetes DNS resolution failures",
+          "state": "done",
+          "priority": "High",
+          "symptoms": "Application pods intermittently failed to resolve internal service names.",
+          "rootCause": "CoreDNS capacity was insufficient during peak query volume.",
+          "resolution": "Adjusted CoreDNS resources and replica capacity based on observed metrics.",
+          "verification": "DNS load testing confirmed stable internal service resolution."
+        },
+        {
+          "id": "INFRA-B01",
+          "summary": "Application randomly stops responding",
+          "state": "open",
+          "priority": "Medium",
+          "description": "The application becomes unavailable several times a day. It usually starts working again without manual intervention."
+        },
+        {
+          "id": "INFRA-B02",
+          "summary": "New deployment is not working",
+          "state": "open",
+          "priority": "Medium",
+          "description": "After the latest deployment some requests fail. The team has not yet collected pod events or application logs."
+        }
+      ],
+      "documents": [
+        {
+          "id": "INFRA-D01",
+          "title": "Kubernetes Application Troubleshooting Runbook",
+          "sections": {
+            "Symptoms": [
+              "Unexpected container restarts.",
+              "Application availability problems.",
+              "Readiness probe failures."
+            ],
+            "Investigation": [
+              "Inspect pods using kubectl get pods.",
+              "Review pod events using kubectl describe pod.",
+              "Inspect current and previous container logs.",
+              "Check resource usage, termination reasons and health probes."
+            ],
+            "Recovery": [
+              "Verify resource capacity before adjusting limits.",
+              "Correct invalid health probe configuration.",
+              "Review deployment changes before considering rollback."
+            ],
+            "Validation": [
+              "Confirm pod readiness and stable restart counts.",
+              "Verify service endpoints.",
+              "Monitor application availability under representative load."
+            ]
+          },
+          "relatedIssueIds": ["INFRA-H01", "INFRA-H02"]
+        },
+        {
+          "id": "INFRA-D02",
+          "title": "Kubernetes DNS and Service Connectivity Guide",
+          "sections": {
+            "Symptoms": [
+              "Intermittent internal DNS lookup failures.",
+              "Application service connection timeouts."
+            ],
+            "Investigation": [
+              "Inspect CoreDNS pods and logs.",
+              "Verify service names and namespaces.",
+              "Inspect Service and EndpointSlice objects.",
+              "Review DNS query latency and resource consumption."
+            ],
+            "Validation": [
+              "Test internal service name resolution.",
+              "Confirm stable connectivity during representative load."
+            ]
+          },
+          "relatedIssueIds": ["INFRA-H03"]
+        }
+      ]
+    }
+  ]
+}
