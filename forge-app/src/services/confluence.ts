@@ -1,4 +1,10 @@
+import {
+  rankPage,
+  type RankedPage,
+} from '../utils/confluence-ranking';
+
 import api, { route } from '@forge/api';
+
 
 import type {
   ConfluencePage,
@@ -11,90 +17,21 @@ import {
   errorMessage,
 } from '../utils/text';
 
+import {
+  classifyDocument,
+} from '../utils/provenance';
+
+import {
+  scoreRelevance,
+  isRelevant,
+} from '../utils/relevance';
+
 const TITLE_LIMIT = 15;
 const CONTENT_LIMIT = 20;
 const FINAL_LIMIT = 3;
+const CANDIDATE_LIMIT = 6;
+const DOCUMENT_CONTENT_LIMIT = 3000;
 const MIN_SCORE = 5;
-
-interface RankedPage {
-  id: string;
-  title: string;
-  url: string | null;
-  excerpt: string;
-  score: number;
-  matchedKeywords: string[];
-}
-
-// Normalize search excerpts and remove highlighting markup.
-function cleanText(value: string): string {
-  return value
-    .replace(/@@@(?:hl|endhl)@@@/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-// Match complete words and common plural forms.
-function containsKeyword(
-  text: string,
-  keyword: string,
-): boolean {
-  const words = cleanText(text)
-    .match(/[\p{L}\p{N}_]+/gu) ?? [];
-
-  return words.some(word =>
-    word === keyword ||
-    word === `${keyword}s` ||
-    word === `${keyword}es` ||
-    keyword === `${word}s` ||
-    keyword === `${word}es`,
-  );
-}
-
-function rankPage(
-  result: ConfluenceSearchResult,
-  keywords: string[],
-): RankedPage | null {
-  const id = result.content?.id;
-
-  if (!id) return null;
-
-  const title =
-    result.content?.title ??
-    result.title ??
-    'Untitled';
-
-  const excerpt = result.excerpt ?? '';
-
-  let score = 0;
-  const matchedKeywords = new Set<string>();
-
-  for (const keyword of keywords) {
-    if (containsKeyword(title, keyword)) {
-      score += 5;
-      matchedKeywords.add(keyword);
-    }
-
-    if (containsKeyword(excerpt, keyword)) {
-      score += 2;
-      matchedKeywords.add(keyword);
-    }
-  }
-
-  if (matchedKeywords.size >= 2) {
-    score += 3;
-  }
-
-  return {
-    id,
-    title,
-    url: result.url ?? null,
-    excerpt: truncate(excerpt, 1000),
-    score,
-    matchedKeywords: [...matchedKeywords],
-  };
-}
 
 async function executeSearch(
   cql: string,
@@ -147,6 +84,7 @@ async function getPage(
 
 export async function searchConfluence(
   keywords: string[],
+  siteUrl: string,
 ) {
   // Only normalized words are allowed in CQL expressions.
   const safeKeywords = [...new Set(keywords)]
@@ -228,6 +166,7 @@ export async function searchConfluence(
     const ranked = rankPage(
       candidate,
       safeKeywords,
+      siteUrl,
     );
 
     if (!ranked) continue;
@@ -247,10 +186,13 @@ export async function searchConfluence(
         a.matchedKeywords.length ||
       a.id.localeCompare(b.id),
     )
-    .slice(0, FINAL_LIMIT);
+    .slice(0, CANDIDATE_LIMIT);
 
-  // Read only the selected pages to limit API calls.
-  const pages = await Promise.all(
+  let generatedExcluded = 0;
+  let unavailableExcluded = 0;
+  let irrelevantExcluded = 0;
+
+  const candidatesWithContent = await Promise.all(
     rankedPages.map(async reference => {
       try {
         const page = await getPage(reference.id);
@@ -258,40 +200,112 @@ export async function searchConfluence(
         const raw =
           page.body?.atlas_doc_format?.value;
 
-        const content = raw
-          ? truncate(
-              adfToText(JSON.parse(raw)).trim(),
-            )
-          : '';
-
-        if (!content) {
+        if (!raw) {
+          unavailableExcluded += 1;
           warnings.push(
             `No readable content for page ${reference.id}`,
           );
+          return null;
+        }
+
+        const parsed = JSON.parse(raw);
+
+        if (
+          parsed?.type !== 'doc' ||
+          !Array.isArray(parsed.content)
+        ) {
+          throw new Error(
+            'Unsupported Confluence document format.',
+          );
+        }
+
+        // Classify the complete document before truncation.
+        const fullContent =
+          adfToText(parsed).trim();
+
+        const evidence = classifyDocument(
+          page.title,
+          fullContent,
+        );
+
+        if (!evidence.eligibleAsEvidence) {
+          if (
+            evidence.provenance ===
+            'contextflow-generated'
+          ) {
+            generatedExcluded += 1;
+          } else {
+            unavailableExcluded += 1;
+            warnings.push(
+              `No readable evidence for page ${reference.id}`,
+            );
+          }
+
+          return null;
+        }
+
+        const relevance = scoreRelevance(
+          page.title,
+          fullContent,
+          safeKeywords,
+        );
+
+        if (!isRelevant(relevance)) {
+          irrelevantExcluded += 1;
+          return null;
         }
 
         return {
           ...reference,
+          score: relevance.score,
+          matchedKeywords: relevance.matchedKeywords,
+          relevance,
           title: page.title,
           spaceId: page.spaceId,
-          content,
-          contentAvailable: Boolean(content),
+          excerpt: truncate(fullContent, 1000),
+          content: truncate(
+            fullContent,
+            DOCUMENT_CONTENT_LIMIT,
+          ),
+          contentAvailable: true,
+          contentTruncated:
+            fullContent.length > DOCUMENT_CONTENT_LIMIT,
+          contentOriginalLength: fullContent.length,
+          sourceType: 'confluence-page' as const,
+          ...evidence,
         };
       } catch (error) {
-        const warning = errorMessage(error);
+        unavailableExcluded += 1;
 
         warnings.push(
-          `Page ${reference.id}: ${warning}`,
+          `Page ${reference.id}: ${errorMessage(error)}`,
         );
 
-        return {
-          ...reference,
-          contentAvailable: false,
-          warning,
-        };
+        return null;
       }
     }),
   );
+
+  const pages = candidatesWithContent
+    .filter(
+      (page): page is NonNullable<typeof page> =>
+        page !== null,
+    )
+    .sort((a, b) =>
+      b.score - a.score ||
+      b.matchedKeywords.length -
+        a.matchedKeywords.length ||
+      a.id.localeCompare(b.id),
+    )
+    .slice(0, FINAL_LIMIT);
+
+  const evidenceFiltering = {
+    inspectedCandidates: rankedPages.length,
+    generatedExcluded,
+    unavailableExcluded,
+    irrelevantExcluded,
+    returnedDocuments: pages.length,
+  };
 
   // Log operational metadata, not document contents.
   console.log(JSON.stringify({
@@ -299,10 +313,11 @@ export async function searchConfluence(
     titleCandidates: titleResults.length,
     contentCandidates: contentResults.length,
     uniqueCandidates: unique.size,
-    selectedPages: rankedPages.map(page => ({
+    selectedPages: pages.map(page => ({
       id: page.id,
       score: page.score,
     })),
+    evidenceFiltering,
     warnings: warnings.length,
   }));
 
@@ -312,6 +327,7 @@ export async function searchConfluence(
       content: contentCql,
     },
     pages,
+    evidenceFiltering,
     warnings,
   };
 }

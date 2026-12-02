@@ -295,6 +295,40 @@ function isMarker(
   return text === marker;
 }
 
+export function findAnalysisBoundaries(
+  original: AdfNode[],
+): { start: number; end: number } | null {
+  const starts = original
+    .map((node, index) =>
+      isMarker(node, START_MARKER) ? index : -1,
+    )
+    .filter(index => index >= 0);
+
+  const ends = original
+    .map((node, index) =>
+      isMarker(node, END_MARKER) ? index : -1,
+    )
+    .filter(index => index >= 0);
+
+  if (
+    starts.length !== ends.length ||
+    starts.length > 1 ||
+    (
+      starts.length === 1 &&
+      ends[0] <= starts[0]
+    )
+  ) {
+    throw new Error(
+      'Invalid ContextFlow block boundaries. ' +
+      'Manual review required.',
+    );
+  }
+
+  return starts.length === 1
+    ? { start: starts[0], end: ends[0] }
+    : null;
+}
+
 export function upsertAnalysis(
   existing: AdfNode | null | undefined,
   analysis: string,
@@ -327,31 +361,7 @@ export function upsertAnalysis(
 
   const original = existing?.content ?? [];
 
-  const starts = original
-    .map((node, index) =>
-      isMarker(node, START_MARKER) ? index : -1,
-    )
-    .filter(index => index >= 0);
-
-  const ends = original
-    .map((node, index) =>
-      isMarker(node, END_MARKER) ? index : -1,
-    )
-    .filter(index => index >= 0);
-
-  if (
-    starts.length !== ends.length ||
-    starts.length > 1 ||
-    (
-      starts.length === 1 &&
-      ends[0] <= starts[0]
-    )
-  ) {
-    throw new Error(
-      'Invalid ContextFlow block boundaries. ' +
-      'Manual review required.',
-    );
-  }
+  const boundaries = findAnalysisBoundaries(original);
 
   const block = [
     heading(START_MARKER),
@@ -359,13 +369,13 @@ export function upsertAnalysis(
     heading(END_MARKER, 6),
   ];
 
-  const replaced = starts.length === 1;
+  const replaced = boundaries !== null;
 
-  const content = replaced
+  const content = boundaries
     ? [
-        ...original.slice(0, starts[0]),
+        ...original.slice(0, boundaries.start),
         ...block,
-        ...original.slice(ends[0] + 1),
+        ...original.slice(boundaries.end + 1),
       ]
     : [
         ...original,
