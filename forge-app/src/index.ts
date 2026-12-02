@@ -97,3 +97,5 @@ export async function searchContext(
     };
   }
 }
+
+export { enrichTicket } from './actions/enrich-ticket';
