@@ -41,6 +41,7 @@ export function summarizeIssue(issue: JiraIssue) {
       adfToText(issue.fields.description).trim(),
     ),
     status: issue.fields.status?.name ?? null,
+    statusCategory: issue.fields.status?.statusCategory?.key ?? null,
     priority: issue.fields.priority?.name ?? null,
     resolution: issue.fields.resolution?.name ?? null,
     components: (issue.fields.components ?? [])

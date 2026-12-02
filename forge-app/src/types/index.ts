@@ -24,6 +24,11 @@ export interface JiraIssue {
     };
     status?: {
       name: string;
+      statusCategory?: {
+        id: number;
+        key: string;
+        name: string;
+      };
     };
     priority?: {
       id: string;

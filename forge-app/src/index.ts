@@ -154,3 +154,5 @@ export async function searchContext(
 }
 
 export { enrichTicket } from './actions/enrich-ticket';
+
+export { publishRunbook } from './actions/publish-runbook';

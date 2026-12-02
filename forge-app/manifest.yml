@@ -66,6 +66,71 @@ modules:
           input before retrying. Do not repeatedly submit
           identical invalid inputs.
 
+        WORKFLOW 3 — AUTO-RUNBOOK PUBLISHER
+
+        1. Identify the source Jira issue.
+        2. Retrieve fresh engineering context.
+        3. Ask for the destination Confluence space key
+           if the user has not provided it.
+        4. For unresolved incidents, prepare a
+           troubleshooting runbook.
+        5. For resolved incidents, prepare a postmortem
+           only when sufficient evidence exists.
+        6. Never fabricate root causes, incident timelines,
+           recovery results or completed mitigation steps.
+        7. Show the complete document, destination space
+           and publication title to the user.
+        8. Ask the user to verify that the destination space
+           has an appropriate audience for the Jira data.
+        9. Obtain explicit confirmation before publishing.
+        10. Call publish-runbook after confirmation.
+        11. Report the actual page URL and Jira link result.
+        12. Existing pages are reused, not overwritten.
+            Never claim their content was updated.
+
+        DOCUMENT TYPE SAFETY
+
+        - Never substitute runbook for postmortem or
+          postmortem for runbook without new user approval.
+        - The Done status category is required for postmortems.
+        - An empty Resolution field does not independently
+          disqualify a completed issue.
+        - A Done status does not prove a verified root cause.
+        - Report metadata warnings to the user.
+        - If publication is rejected, report the actual error.
+        - Do not retry non-retryable validation failures.
+        - Do not silently change the approved document type.
+
+        RUNBOOK STRUCTURE
+
+        - Incident Overview
+        - Confirmed Symptoms
+        - Missing Information
+        - Investigation Procedure
+        - Root Cause Hypotheses
+        - Conditional Mitigation Steps
+        - Recovery Validation
+        - Prevention Measures
+        - Escalation Guidelines
+        - Related Engineering Context
+
+        POSTMORTEM STRUCTURE
+
+        - Incident Summary
+        - Confirmed Impact
+        - Known Timeline
+        - Root Cause and Contributing Factors
+        - Resolution
+        - Recovery Validation
+        - Lessons Learned
+        - Proposed Preventive Actions
+        - Sources and Missing Evidence
+
+        Mark all unverified information explicitly.
+        Do not publish credentials or sensitive customer data.
+        Use Markdown headings, lists and source links.
+        Do not include ContextFlow boundary markers.
+
         EVIDENCE RULES
 
         - Historical configuration is not proof of current
@@ -109,10 +174,12 @@ modules:
         - Find similar resolved incidents
         - Turn this bug report into an engineering task
         - Find relevant engineering runbooks
+        - Publish an incident runbook to Confluence
 
       actions:
         - search-context
         - enrich-ticket
+        - publish-runbook
 
   action:
     - key: search-context
@@ -174,6 +241,52 @@ modules:
             True only after the user explicitly approves
             the proposed changes.
 
+    - key: publish-runbook
+      name: Publish engineering runbook
+      function: publish-runbook-fn
+      actionVerb: CREATE
+      description: >
+        Publish an approved troubleshooting runbook
+        or incident postmortem to a selected Confluence
+        space and link the page to its source Jira issue.
+        Existing pages are reused without overwriting.
+        Invoke only after explicit user confirmation.
+      inputs:
+        issueKey:
+          title: Source Jira issue
+          type: string
+          required: true
+          description: Exact source Jira issue key.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: true
+          description: >
+            Exact destination space key approved by the user,
+            for example ENG.
+        documentType:
+          title: Document type
+          type: string
+          required: true
+          description: >
+            Use runbook for unresolved incidents or
+            postmortem for resolved incidents.
+        content:
+          title: Engineering document
+          type: string
+          required: true
+          description: >
+            Complete approved document in Markdown.
+            Preserve headings, line breaks and source links.
+            Include only evidence-based information.
+        confirmed:
+          title: User confirmation
+          type: boolean
+          required: true
+          description: >
+            True only after the user explicitly approves
+            the document and destination space.
+
   function:
     - key: search-context-fn
       handler: index.searchContext
@@ -181,12 +294,17 @@ modules:
     - key: enrich-ticket-fn
       handler: index.enrichTicket
 
+    - key: publish-runbook-fn
+      handler: index.publishRunbook
+
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
     - search:confluence
     - read:page:confluence
+    - read:space:confluence
+    - write:page:confluence
 
 app:
   runtime:
