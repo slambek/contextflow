@@ -1,6 +1,6 @@
 {
   "name": "contextflow",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "ContextFlow - Smart Bug and Incident Resolver",
   "main": "src/index.ts",
   "private": true,
