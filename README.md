@@ -8,7 +8,10 @@ Built for Codegeist 2026 · Software teams
 
 ![Release](https://img.shields.io/badge/release-v0.6.0-blue) ![TypeScript tests](https://img.shields.io/badge/TypeScript_tests-140_passed-brightgreen) ![Python tests](https://img.shields.io/badge/Python_tests-105_passed-brightgreen) ![Platform](https://img.shields.io/badge/platform-Atlassian_Forge-0052CC)
 
-> **Release status:** Development-site workflows verified. Production distribution, an independent-site installation test, and the public installation link are pending. Test badges describe the recorded v0.6.0 verification, not a live CI service.
+> **Release status:** Production deployed and independently installed.
+> Full workflows verified in development. Production Rovo workflow
+> verification remains pending. Test badges describe recorded v0.6.0
+> verification, not a live CI service.
 
 ## Why ContextFlow?
 
@@ -93,9 +96,30 @@ The search response includes canonical source URLs, relevance scores, evidence a
 
 ### For evaluators
 
-The production installation link is pending distribution setup. Once available, a site administrator can use that link to install the app, connect Jira and Confluence, and grant the requested scopes. Rovo must be enabled, and evaluators must have access to the relevant Jira projects and Confluence space.
+[![Install ContextFlow](https://img.shields.io/badge/Install-ContextFlow-0052CC?style=for-the-badge)](https://developer.atlassian.com/console/install/e3e799a8-b55b-4ccc-91e3-dc8a43c0422d?signature=AYABeGG7R7KTrAaq1QeQ6Jh7kKoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBaFr%2BwKxoaIFbU%2Bz1zzfbPwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDE7gp73DtGcf%2F%2BamuwIBEIA7Ak9nrCYSUk7WGkIkyJHyRg3XF6IHsEStii1ubJpVlRBgMR5wZ%2FD9EVKunoFPMaSYKH2I%2B7xFwyG9CZYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEI5h%2FbHdb7qjkLAGM9oVYCAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMaTmaWEtWK7Ma0xfAAgEQgDv03TpNpuuvWrJJn61I9WVQp6lueiK704Pc3QqwK6q%2BPgZWgbiOfsoRZ3oIOH2JI1W5VWpjZRsEy9ip1AAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXJyip0raT8uPE63wd9%2BcoUAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxY6qDLqPclNzqg9XkCARCAO3tDoOWT6daWR8LVg3xme6VusCfc0lxIBOKivL%2FpJ967lDo0yIQ%2FEKmYQUIe0U1B6tzAESkFSs1sziBXAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAticV7KPP5TeUIRhYldVP%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLIob4phzDyDdY0xRF56zqh%2FgQrinh2obEPJKaJPN3bOREOKTYCKvVnSM6fJbSsOy8E0Bx3tU7IQ33zUdb10jdXOm8%3D&product=jira&product=confluence)
 
-The full distribution workflow is documented by [Atlassian](https://developer.atlassian.com/platform/forge/distribute-your-apps/).
+**Production installation is available.**
+
+1. Open the installation link.
+2. Select an Atlassian Cloud site with Jira.
+3. Connect Confluence for the complete experience.
+4. Review and approve the requested permissions.
+5. Open Rovo Chat and select the ContextFlow agent.
+
+Rovo Chat and Agents must be available and enabled on the
+selected site.
+
+Production installation with both Jira and Confluence has
+been verified on a second Atlassian Cloud site.
+Full production Rovo workflow verification remains pending
+because Rovo Chat was unavailable on that test site.
+
+The complete application workflows have been verified on
+the development demo site.
+
+- [Privacy Policy](PRIVACY.md)
+- [Terms of Service](TERMS.md)
+- [Support](https://github.com/slambek/contextflow/issues)
 
 ### For developers
 
@@ -278,10 +302,31 @@ Recorded release results: **140 TypeScript tests + 105 Python tests = 245 passin
 - Jira writes, comments, page publication and remote links are separate operations. Partial failures and concurrent-write races are possible; sequential reuse is not a transactional guarantee.
 - Existing generated Confluence pages are reused, not automatically refreshed.
 - The Markdown converter supports a limited subset. Complex Markdown, custom workflows and access policies may require adaptation.
-- Production installation and independent-site validation remain pending. No production SLA or generalized accuracy claim is made.
+- Production installation was verified on a second site. Full production
+  Rovo workflow validation remains pending. No production SLA or
+  generalized accuracy claim is made.
 
 ## Project status
 
-Code baseline: `v0.6.0-quality-hardening` (`d9ff975`). Built and verified in an Atlassian Cloud development environment. Distribution and competition packaging are in progress.
+- **Source release:** v0.6.0-quality-hardening (`d9ff975`).
+- **Forge production version:** 2.0.0.
+- **Automated tests:** 245 passed.
+- **Development workflows:** verified.
+- **Production distribution:** enabled.
+- **Independent installation:** Jira and Confluence connected successfully.
+- **Demo provisioning:** verified on two independent Atlassian Cloud sites.
+- **Production Rovo workflows:** pending verification.
+- **Runs on Atlassian:** eligibility confirmed by Forge deployment.
 
-[Codegeist 2026](https://codegeist2026.devpost.com/) · [Forge documentation](https://developer.atlassian.com/platform/forge/)
+## Legal and support
+
+- [MIT License](LICENSE)
+- [Privacy Policy](PRIVACY.md)
+- [Terms of Service](TERMS.md)
+- [Support and feedback](https://github.com/slambek/contextflow/issues)
+
+---
+
+Built for [Codegeist 2026](https://codegeist2026.devpost.com/).
+
+Powered by [Atlassian Forge](https://developer.atlassian.com/platform/forge/).
