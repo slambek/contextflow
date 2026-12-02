@@ -119,9 +119,37 @@ export async function enrichTicket(
       );
     }
 
+    const serverResponse =
+      await api.asUser().requestJira(
+        route`/rest/api/3/serverInfo`,
+        {
+          headers: {
+            Accept: 'application/json',
+          },
+        },
+      );
+
+    if (!serverResponse.ok) {
+      throw new Error(
+        `Jira site lookup failed: HTTP ${
+          serverResponse.status
+        }`,
+      );
+    }
+
+    const serverInfo =
+      await serverResponse.json() as {
+        baseUrl: string;
+      };
+
+    if (!serverInfo.baseUrl) {
+      throw new Error('Jira site URL is unavailable.');
+    }
+
     const result = upsertAnalysis(
       issue.fields.description,
       analysis,
+      serverInfo.baseUrl,
     );
 
     const fields: Record<string, unknown> = {};

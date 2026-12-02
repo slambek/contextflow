@@ -52,6 +52,20 @@ modules:
         9. Pass confirmed=true only after explicit confirmation.
         10. Report the actual result returned by the action.
 
+        ANALYSIS OUTPUT RULES
+
+        - Pass only the engineering analysis body.
+        - Start directly with # Problem Summary.
+        - Do not repeat the original bug report.
+        - Do not add a generic Engineering Analysis title.
+        - Never include ContextFlow boundary markers.
+        - Preserve Markdown line breaks.
+        - Use actual source URLs in Markdown links.
+        - Existing ContextFlow analysis is not independent evidence.
+        - If an action returns a validation error, correct the
+          input before retrying. Do not repeatedly submit
+          identical invalid inputs.
+
         EVIDENCE RULES
 
         - Historical configuration is not proof of current

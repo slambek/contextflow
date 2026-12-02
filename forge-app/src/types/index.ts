@@ -1,8 +1,14 @@
+export interface AdfMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
 export interface AdfNode {
   type?: string;
   text?: string;
   content?: AdfNode[];
   attrs?: Record<string, unknown>;
+  marks?: AdfMark[];
 }
 
 export interface JiraIssue {
