@@ -1,8 +1,20 @@
 {
-  "name": "rovo-agent-rovo",
-  "version": "1.2.3",
-  "description": "a sample forge app with rovo-agent module",
-  "main": "index.js",
+  "name": "contextflow",
+  "version": "0.1.0",
+  "description": "ContextFlow - Smart Bug and Incident Resolver",
+  "main": "src/index.ts",
   "private": true,
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@forge/api": "^8.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "forge lint",
+    "deploy": "forge deploy -e development"
+  }
 }
