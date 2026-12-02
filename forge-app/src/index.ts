@@ -40,6 +40,8 @@ export async function searchContext(
 
     if (confluence.status === 'rejected') {
       warnings.push(errorMessage(confluence.reason));
+    } else {
+      warnings.push(...confluence.value.warnings);
     }
 
     const relatedIssues =
