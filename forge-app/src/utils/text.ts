@@ -1,6 +1,25 @@
 import type { AdfNode } from '../types';
 
-export function adfToText(node?: AdfNode | null): string {
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'this',
+  'that', 'from', 'into', 'have', 'has',
+  'are', 'was', 'were', 'been', 'being',
+  'does', 'don', 'not', 'can', 'could',
+  'would', 'should', 'will', 'please',
+  'fix', 'asap', 'issue', 'bug', 'problem',
+  'customers', 'customer', 'users', 'user',
+  'complaining', 'sometimes', 'then',
+  'shows', 'show', 'keeps', 'work',
+  'working', 'broken', 'about', 'when',
+  'what', 'which', 'there', 'their',
+  'что', 'это', 'как', 'для', 'при',
+  'или', 'надо', 'нужно', 'проблема',
+  'ошибка', 'пожалуйста', 'иногда',
+]);
+
+export function adfToText(
+  node?: AdfNode | null,
+): string {
   if (!node) return '';
 
   if (node.type === 'text') {
@@ -38,7 +57,9 @@ export function truncate(
     : value;
 }
 
-export function validateIssueKey(value: unknown): string {
+export function validateIssueKey(
+  value: unknown,
+): string {
   if (typeof value !== 'string') {
     throw new Error('Issue key is required.');
   }
@@ -52,27 +73,53 @@ export function validateIssueKey(value: unknown): string {
   return key;
 }
 
-export function normalizeKeywords(value: unknown): string[] {
-  if (typeof value !== 'string' || value.length > 300) {
-    throw new Error('Invalid keywords.');
+export function normalizeKeywords(
+  value: unknown,
+): string[] {
+  let input = '';
+
+  if (typeof value === 'string') {
+    input = value.slice(0, 4000);
+  } else if (Array.isArray(value)) {
+    input = value
+      .slice(0, 30)
+      .filter(
+        (item): item is string =>
+          typeof item === 'string',
+      )
+      .map(item => item.slice(0, 200))
+      .join(' ')
+      .slice(0, 4000);
   }
 
-  const words = value
+  const words = input
     .toLowerCase()
     .match(/[\p{L}\p{N}_]+/gu) ?? [];
 
-  const keywords = [...new Set(words)]
-    .filter(word => word.length >= 3 && word.length <= 60)
+  return [...new Set(words)]
+    .filter(word =>
+      word.length >= 3 &&
+      word.length <= 60 &&
+      !STOP_WORDS.has(word),
+    )
     .slice(0, 6);
-
-  if (!keywords.length) {
-    throw new Error('Provide meaningful technical keywords.');
-  }
-
-  return keywords;
 }
 
-export function errorMessage(error: unknown): string {
+export function extractIssueKeywords(
+  summary: string,
+  description: string,
+): string[] {
+  // Summary is prioritized over the description.
+  // This is a deterministic lexical fallback,
+  // not an AI or semantic extraction algorithm.
+  return normalizeKeywords(
+    `${summary}\n${description}`,
+  );
+}
+
+export function errorMessage(
+  error: unknown,
+): string {
   return error instanceof Error
     ? error.message
     : 'Unexpected error.';
